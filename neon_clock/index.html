@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Digital Clock</title>
+<style>
+  /* ---------- Design tokens ---------- */
+  :root {
+    --bg-deep:      #060a10;
+    --bg-panel:     #0b121c;
+    --neon-cyan:    #4ff2ff;
+    --neon-cyan-dim:#1c6b73;
+    --neon-magenta: #ff5fd8;
+    --text-dim:     #6b8794;
+    --border-glow:  rgba(79, 242, 255, 0.25);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 50% 20%, #0d1824 0%, var(--bg-deep) 60%);
+    font-family: 'Courier New', Consolas, Menlo, monospace;
+    overflow: hidden;
+    padding: 20px;
+  }
+
+  /* faint animated grid drifting in the background for depth */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -50%;
+    background-image:
+      linear-gradient(rgba(79,242,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,242,255,0.04) 1px, transparent 1px);
+    background-size: 42px 42px;
+    animation: driftGrid 30s linear infinite;
+    pointer-events: none;
+  }
+
+  @keyframes driftGrid {
+    from { transform: translate(0, 0); }
+    to   { transform: translate(42px, 42px); }
+  }
+
+  /* ---------- Card ---------- */
+  .clock-card {
+    position: relative;
+    background: linear-gradient(160deg, var(--bg-panel), #060a10 85%);
+    border: 1px solid var(--border-glow);
+    border-radius: 28px;
+    padding: 48px 56px 40px;
+    text-align: center;
+    box-shadow:
+      0 0 40px rgba(79, 242, 255, 0.08),
+      inset 0 0 60px rgba(79, 242, 255, 0.04);
+    animation: breathe 4s ease-in-out infinite;
+    max-width: 92vw;
+  }
+
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 0 40px rgba(79,242,255,0.08), inset 0 0 60px rgba(79,242,255,0.04); }
+    50%      { box-shadow: 0 0 65px rgba(79,242,255,0.18), inset 0 0 80px rgba(79,242,255,0.07); }
+  }
+
+  .eyebrow {
+    letter-spacing: 0.35em;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    margin-bottom: 18px;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Time display ---------- */
+  .time-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+
+  .time {
+    font-size: clamp(2.6rem, 10vw, 5.2rem);
+    font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow:
+      0 0 6px rgba(79,242,255,0.8),
+      0 0 18px rgba(79,242,255,0.55),
+      0 0 42px rgba(79,242,255,0.35);
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .colon {
+    animation: blinkColon 1s steps(1) infinite;
+    padding: 0 2px;
+  }
+
+  @keyframes blinkColon {
+    0%, 49%   { opacity: 1; }
+    50%, 100% { opacity: 0.15; }
+  }
+
+  .meridiem {
+    font-size: clamp(1rem, 3vw, 1.4rem);
+    color: var(--neon-magenta);
+    text-shadow: 0 0 10px rgba(255,95,216,0.7), 0 0 22px rgba(255,95,216,0.4);
+    margin-left: 10px;
+    align-self: center;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  /* ---------- Date ---------- */
+  .date {
+    margin-top: 18px;
+    font-size: clamp(0.85rem, 2.4vw, 1.05rem);
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Toggle ---------- */
+  .toggle-wrap {
+    margin-top: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .format-toggle {
+    background: transparent;
+    border: 1px solid var(--neon-cyan-dim);
+    color: var(--neon-cyan);
+    font-family: inherit;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 8px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .format-toggle:hover,
+  .format-toggle:focus-visible {
+    background: rgba(79,242,255,0.08);
+    box-shadow: 0 0 14px rgba(79,242,255,0.4);
+    outline: none;
+  }
+
+  .format-toggle:active {
+    transform: scale(0.96);
+  }
+
+  /* ---------- Accessibility: respect reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .clock-card, body::before, .colon {
+      animation: none !important;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .clock-card { padding: 32px 24px 28px; border-radius: 20px; }
+  }
+</style>
+</head>
+<body>
+
+  <main class="clock-card" role="region" aria-label="Live digital clock">
+    <p class="eyebrow">Local Time</p>
+
+    <div class="time-row">
+      <span class="time" id="time" aria-live="off">00<span class="colon">:</span>00<span class="colon">:</span>00</span>
+      <span class="meridiem" id="meridiem">AM</span>
+    </div>
+
+    <p class="date" id="date">Loading date…</p>
+
+    <div class="toggle-wrap">
+      <button class="format-toggle" id="formatToggle" type="button" aria-pressed="false">
+        Switch to 24-hour
+      </button>
+    </div>
+  </main>
+
+<script>
+  // ---------------------------------------------------------
+  // State: whether we're displaying 24-hour time or 12-hour
+  // ---------------------------------------------------------
+  let is24Hour = false;
+
+  const timeEl = document.getElementById('time');
+  const meridiemEl = document.getElementById('meridiem');
+  const dateEl = document.getElementById('date');
+  const toggleBtn = document.getElementById('formatToggle');
+
+  // Pads a number to 2 digits, e.g. 5 -> "05"
+  function pad(num) {
+    return String(num).padStart(2, '0');
+  }
+
+  // Builds the "Tuesday, July 7, 2026" style date string
+  function formatDate(date) {
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    return date.toLocaleDateString(undefined, options);
+  }
+
+  // Renders the clock and date based on the current time and format
+  function renderClock() {
+    const now = new Date();
+    let hours = now.getHours();
+    const minutes = now.getMinutes();
+    const seconds = now.getSeconds();
+
+    let meridiem = '';
+
+    if (is24Hour) {
+      // 24-hour format: no AM/PM indicator needed
+      meridiemEl.style.display = 'none';
+    } else {
+      meridiem = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours === 0 ? 12 : hours; // 0 -> 12 for midnight/noon
+      meridiemEl.textContent = meridiem;
+      meridiemEl.style.display = 'inline';
+    }
+
+    // Rebuild the time markup with animated colons preserved
+    timeEl.innerHTML =
+      pad(hours) +
+      '<span class="colon">:</span>' +
+      pad(minutes) +
+      '<span class="colon">:</span>' +
+      pad(seconds);
+
+    dateEl.textContent = formatDate(now);
+  }
+
+  // Toggle button: flips between 12-hour and 24-hour display
+  toggleBtn.addEventListener('click', () => {
+    is24Hour = !is24Hour;
+    toggleBtn.textContent = is24Hour ? 'Switch to 12-hour' : 'Switch to 24-hour';
+    toggleBtn.setAttribute('aria-pressed', String(is24Hour));
+    renderClock();
+  });
+
+  // Initial paint, then update every second on the second boundary
+  renderClock();
+  setInterval(renderClock, 1000);
+</script>
+
+</body>
+</html>
